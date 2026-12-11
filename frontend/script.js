@@ -14,6 +14,8 @@ const starterOccurrences = [
 ];
 
 let occurrences = loadOccurrences();
+let session = JSON.parse(sessionStorage.getItem("aguaVivaSession") || "null");
+let selectedRole = "morador";
 
 const dialog = document.getElementById("reportDialog");
 const form = document.getElementById("reportForm");
@@ -77,12 +79,20 @@ function render() {
                 <div class="card-title-row">
                     <h3>${escapeHtml(item.type)}</h3>
                     <span class="status ${item.status}">${statusLabel(item.status)}</span>
+                    ${item.denunciations >= 5 ? `<span class="priority-badge">Alta prioridade · ${item.denunciations} denúncias</span>` : ""}
                 </div>
                 <p class="card-meta">${escapeHtml(item.neighborhood)} · ${escapeHtml(item.address)} · ${item.date}</p>
                 <p class="card-description">${escapeHtml(item.description)}</p>
                 ${item.residentPhone || item.residentEmail ? `<p class="card-contact">Contato do morador: ${item.residentPhone ? escapeHtml(item.residentPhone) : ""}${item.residentPhone && item.residentEmail ? " • " : ""}${item.residentEmail ? escapeHtml(item.residentEmail) : ""}</p>` : ""}
             </div>
             <div class="card-actions">
+                ${session?.role === "admin" ? `<label class="admin-status">Status
+                    <select data-status-id="${item.id}">
+                        <option value="aberta" ${item.status === "aberta" ? "selected" : ""}>Aberta</option>
+                        <option value="analise" ${item.status === "analise" ? "selected" : ""}>Em análise</option>
+                        <option value="resolvida" ${item.status === "resolvida" ? "selected" : ""}>Resolvida</option>
+                    </select>
+                </label>` : ""}
                 ${item.status === "resolvida" ? `
                     <button class="denounce-button" type="button" data-denounce="${item.id}" data-reason="Problema continua">Problema continua · ${item.denunciations}</button>
                 ` : `
@@ -178,5 +188,173 @@ list.addEventListener("click", async (event) => {
     render();
 });
 
+function syncAccount() {
+    const accountButton = document.getElementById("accountButton");
+    if (session) {
+        accountButton.textContent = session.role === "admin" ? "Admin" : "Morador";
+        accountButton.title = session.name;
+    } else {
+        accountButton.textContent = "Entrar";
+        accountButton.title = "Entrar no sistema";
+    }
+}
+
+function setView(view) {
+    document.querySelectorAll(".nav-item").forEach((button) => {
+        button.classList.toggle("active", button.dataset.view === view);
+    });
+
+    const panels = [".region-stats", ".filters", ".support-banner", ".list-heading"];
+    const isOccurrences = view === "ocorrencias";
+    panels.forEach((selector) => {
+        const element = document.querySelector(selector);
+        if (element) element.style.display = isOccurrences ? "" : "none";
+    });
+
+    if (isOccurrences) {
+        render();
+        return;
+    }
+
+    if (view === "bairro") {
+        const cities = ["Todos", "Montes Claros", "Janaúba", "Januária", "Salinas", "Pirapora", "Francisco Sá", "Espinosa", "São Francisco", "Bocaiuva"];
+        list.innerHTML = `
+            <section class="area-view"><div class="area-heading"><div><p class="eyebrow">Seu município</p><h2>Meu bairro</h2></div>
+            <select id="bairroCity">${cities.map((city) => `<option ${city === "Montes Claros" ? "selected" : ""}>${city}</option>`).join("")}</select></div>
+            <div id="bairroResults" class="mini-occurrence-list"></div></section>`;
+        document.getElementById("bairroCity").addEventListener("change", (event) => renderBairro(event.target.value));
+        renderBairro("Montes Claros");
+    }
+
+    if (view === "historico") {
+        const resolved = occurrences.filter((item) => item.status === "resolvida");
+        list.innerHTML = `<section class="area-view"><div class="area-heading"><div><p class="eyebrow">Andamento dos casos</p><h2>Histórico de ocorrências</h2></div><strong>${resolved.length} resolvidas</strong></div>
+            <div class="history-timeline">${occurrences.slice().reverse().map((item) => `
+                <article><span class="history-dot ${item.status}"></span><div><strong>${escapeHtml(item.type)}</strong><p>${escapeHtml(item.city)} • ${escapeHtml(item.address)} • ${escapeHtml(item.date)}</p></div><span class="status ${item.status}">${statusLabel(item.status)}</span></article>`).join("")}</div></section>`;
+    }
+
+    if (view === "atendimento") {
+        list.innerHTML = `<section class="area-view"><div class="area-heading"><div><p class="eyebrow">Central regional</p><h2>Atendimento</h2></div><span class="online-chip">IA disponível</span></div>
+            <div class="service-grid">
+                <article><span>WhatsApp</span><strong>(38) 99999-0100</strong><a href="https://wa.me/5538999990100" target="_blank" rel="noopener">Abrir conversa</a></article>
+                <article><span>Telefone</span><strong>(38) 3224-2100</strong><a href="tel:+553832224100">Ligar agora</a></article>
+                <article><span>E-mail</span><strong>atendimento@aguaviva.mg.gov.br</strong><a href="mailto:atendimento@aguaviva.mg.gov.br">Enviar e-mail</a></article>
+            </div>
+            <button class="primary-button open-ai-from-view" id="openAiFromView" type="button">Atender com a inteligência artificial</button></section>`;
+        document.getElementById("openAiFromView").addEventListener("click", () => openAi());
+    }
+}
+
+function renderBairro(city) {
+    const matching = city === "Todos" ? occurrences : occurrences.filter((item) => item.city === city);
+    document.getElementById("bairroResults").innerHTML = matching.length ? matching.map((item) => `
+        <article class="neighborhood-card"><span class="status ${item.status}">${statusLabel(item.status)}</span><div><strong>${escapeHtml(item.type)}</strong><p>${escapeHtml(item.neighborhood)} • ${escapeHtml(item.address)}</p></div><span>${item.denunciations} denúncias</span></article>`).join("") : '<div class="empty-state">Nenhuma ocorrência registrada neste município.</div>';
+}
+
+function openAi() {
+    document.getElementById("aiPanel").classList.add("open");
+    document.getElementById("aiInput").focus();
+}
+
+function aiReply(message) {
+    const text = message.toLowerCase();
+    if (text.includes("prioridade") || text.includes("denúncia") || text.includes("denuncia")) {
+        return "Uma ocorrência vira alta prioridade quando recebe 5 ou mais confirmações de moradores. Ela aparece primeiro e ganha acompanhamento mais intenso.";
+    }
+    if (text.includes("água") || text.includes("agua") || text.includes("falta")) {
+        return "Para falta ou alteração de água, registre o bairro, a rua e o período em que o problema começou. Se houver risco à saúde, use o telefone ou WhatsApp de atendimento urgente.";
+    }
+    if (text.includes("status") || text.includes("acompanh")) {
+        return "O status pode ser Aberta, Em análise ou Resolvida. Caso o problema volte, use ‘Problema continua’ ou ‘Ainda não resolvido’ para reabrir o caso.";
+    }
+    if (text.includes("contato") || text.includes("telefone") || text.includes("whatsapp") || text.includes("e-mail") || text.includes("email")) {
+        return "Atendimento regional: telefone (38) 3224-2100, WhatsApp (38) 99999-0100 e e-mail atendimento@aguaviva.mg.gov.br.";
+    }
+    return "Posso ajudar com cadastro, status da ocorrência, prioridades ou atendimento regional. Informe o município e descreva brevemente o problema.";
+}
+
 render();
+syncAccount();
 loadFromApi().catch(() => showToast("Modo offline: exibindo dados locais."));
+
+list.addEventListener("change", async (event) => {
+    const select = event.target.closest("[data-status-id]");
+    if (!select) return;
+    if (session?.role !== "admin") return;
+
+    const id = Number(select.dataset.statusId);
+    try {
+        const response = await fetch(`${API_URL}/${id}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: select.value })
+        });
+        if (!response.ok) throw new Error("Erro ao atualizar status.");
+        const updated = await response.json();
+        const index = occurrences.findIndex((item) => item.id === updated.id);
+        occurrences[index] = updated;
+        saveOccurrences();
+        render();
+        showToast(`Status alterado para ${statusLabel(updated.status)}.`);
+    } catch (error) {
+        showToast("Não foi possível alterar o status no servidor.");
+    }
+});
+
+document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
+    button.addEventListener("click", () => setView(button.dataset.view));
+});
+
+const loginDialog = document.getElementById("loginDialog");
+document.getElementById("accountButton").addEventListener("click", () => {
+    if (session) {
+        session = null;
+        sessionStorage.removeItem("aguaVivaSession");
+        syncAccount();
+        render();
+        showToast("Você saiu da sua conta.");
+        return;
+    }
+    loginDialog.showModal();
+});
+document.getElementById("closeLogin").addEventListener("click", () => loginDialog.close());
+document.querySelectorAll(".login-type").forEach((button) => {
+    button.addEventListener("click", () => {
+        selectedRole = button.dataset.role;
+        document.querySelectorAll(".login-type").forEach((item) => item.classList.toggle("active", item === button));
+    });
+});
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
+    try {
+        const response = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: selectedRole, email, password }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        session = result;
+        sessionStorage.setItem("aguaVivaSession", JSON.stringify(session));
+        syncAccount();
+        loginDialog.close();
+        render();
+        showToast(`Bem-vindo, ${result.name}.`);
+    } catch (error) {
+        showToast(error.message || "Não foi possível entrar.");
+    }
+});
+
+document.getElementById("aiLauncher").addEventListener("click", openAi);
+document.getElementById("closeAi").addEventListener("click", () => document.getElementById("aiPanel").classList.remove("open"));
+document.getElementById("aiForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = document.getElementById("aiInput");
+    const messages = document.getElementById("aiMessages");
+    const question = input.value.trim();
+    if (!question) return;
+    messages.insertAdjacentHTML("beforeend", `<div class="ai-message user">${escapeHtml(question)}</div>`);
+    input.value = "";
+    window.setTimeout(() => {
+        messages.insertAdjacentHTML("beforeend", `<div class="ai-message assistant">${escapeHtml(aiReply(question))}</div>`);
+        messages.scrollTop = messages.scrollHeight;
+    }, 280);
+});

@@ -19,26 +19,26 @@
             <button class="icon-button" type="button" aria-label="Notificações">
                 <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
             </button>
-            <button class="avatar" type="button" aria-label="Perfil do usuário">L</button>
+            <button class="avatar" id="accountButton" type="button" aria-label="Entrar ou abrir perfil">Entrar</button>
         </nav>
     </header>
 
     <main class="app-shell">
         <aside class="sidebar">
             <nav class="side-nav" aria-label="Navegação">
-                <button class="nav-item active" type="button">
+                <button class="nav-item active" type="button" data-view="ocorrencias">
                     <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
                     Ocorrências
                 </button>
-                <button class="nav-item" type="button">
+                <button class="nav-item" type="button" data-view="bairro">
                     <svg viewBox="0 0 24 24"><path d="M12 21s7-4.6 7-11A7 7 0 1 0 5 10c0 6.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                     Meu bairro
                 </button>
-                <button class="nav-item" type="button">
+                <button class="nav-item" type="button" data-view="historico">
                     <svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"/><path d="M12 8v4l3 2"/></svg>
                     Histórico
                 </button>
-                <button class="nav-item" type="button">
+                <button class="nav-item" type="button" data-view="atendimento">
                     <svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M9 20v-6h6v6"/></svg>
                     Atendimento
                 </button>
@@ -190,6 +190,46 @@
             </div>
         </form>
     </dialog>
+
+    <dialog class="login-dialog" id="loginDialog">
+        <form id="loginForm">
+            <div class="dialog-heading">
+                <div><p class="eyebrow">Área segura</p><h2>Entrar no Água Viva</h2></div>
+                <button class="dialog-close" id="closeLogin" type="button" aria-label="Fechar">×</button>
+            </div>
+            <div class="login-types" role="tablist">
+                <button class="login-type active" type="button" data-role="morador">Morador</button>
+                <button class="login-type" type="button" data-role="admin">Administrador</button>
+            </div>
+            <div class="form-grid">
+                <label class="full-width">E-mail
+                    <input id="loginEmail" type="email" placeholder="nome@email.com" required>
+                </label>
+                <label class="full-width">Senha
+                    <input id="loginPassword" type="password" placeholder="Sua senha" required>
+                </label>
+            </div>
+            <button class="primary-button login-submit" type="submit">Entrar</button>
+            <p class="login-demo"><strong>Morador:</strong> morador@aguaviva.com / morador123<br><strong>Administrador:</strong> admin@aguaviva.com / admin123</p>
+        </form>
+    </dialog>
+
+    <button class="ai-launcher" id="aiLauncher" type="button" aria-label="Abrir atendimento com IA">
+        <span>IA</span>
+    </button>
+    <aside class="ai-panel" id="aiPanel" aria-label="Atendimento com inteligência artificial">
+        <div class="ai-header">
+            <div><span class="ai-status"></span><strong>Assistente Água Viva</strong><small>Atendimento automático</small></div>
+            <button id="closeAi" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div class="ai-messages" id="aiMessages">
+            <div class="ai-message assistant">Olá! Posso ajudar a localizar sua ocorrência, explicar prioridades ou indicar o canal de atendimento.</div>
+        </div>
+        <form class="ai-composer" id="aiForm">
+            <input id="aiInput" type="text" placeholder="Digite sua dúvida..." required>
+            <button type="submit" aria-label="Enviar">➤</button>
+        </form>
+    </aside>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="script.js"></script>

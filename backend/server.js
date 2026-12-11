@@ -69,7 +69,7 @@ if (seedCount === 0) {
 function setHeaders(response) {
   response.setHeader("Content-Type", "application/json; charset=utf-8");
   response.setHeader("Access-Control-Allow-Origin", "*");
-  response.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  response.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,OPTIONS");
   response.setHeader("Access-Control-Allow-Headers", "Content-Type");
 }
 
@@ -114,7 +114,8 @@ function serialize(row) {
 }
 
 function serveStatic(request, response) {
-  const urlPath = request.url === "/" ? "/index.html" : request.url.split("?")[0];
+  const pathname = request.url.split("?")[0];
+  const urlPath = pathname === "" || pathname === "/" ? "/index.html" : pathname;
   const filePath = path.resolve(frontendDirectory, `.${decodeURIComponent(urlPath)}`);
 
   if (!filePath.startsWith(frontendDirectory)) {
@@ -163,6 +164,26 @@ const server = http.createServer(async (request, response) => {
     } catch (error) {
       const rows = database.prepare("SELECT * FROM occurrences ORDER BY id DESC").all();
       sendJson(response, 200, rows.map(serialize));
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/login" && request.method === "POST") {
+    try {
+      const body = await readJson(request);
+      const role = body.role === "admin" ? "admin" : "morador";
+      const accounts = {
+        morador: { email: "morador@aguaviva.com", password: "morador123", name: "Morador" },
+        admin: { email: "admin@aguaviva.com", password: "admin123", name: "Administrador Regional" }
+      };
+      const account = accounts[role];
+      if (String(body.email || "").trim().toLowerCase() !== account.email || String(body.password || "") !== account.password) {
+        sendJson(response, 401, { error: "E-mail ou senha incorretos." });
+        return;
+      }
+      sendJson(response, 200, { token: `demo-${role}-agua-viva`, role, name: account.name, email: account.email });
+    } catch (error) {
+      sendJson(response, 400, { error: error.message });
     }
     return;
   }
@@ -226,6 +247,35 @@ const server = http.createServer(async (request, response) => {
           }
         }
       sendJson(response, 400, { error: error.message });
+    }
+    return;
+  }
+
+  const statusMatch = url.pathname.match(/^\/api\/occurrences\/([0-9]+)\/status$/);
+  if (statusMatch && request.method === "PATCH") {
+    const id = Number(statusMatch[1]);
+    try {
+      const body = await readJson(request);
+      if (!["aberta", "analise", "resolvida"].includes(body.status)) {
+        sendJson(response, 400, { error: "Status inválido." });
+        return;
+      }
+      if (useSupabase) {
+        const rows = await supabaseRequest(`occurrences?id=eq.${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({ status: body.status, date: body.status === "resolvida" ? "Resolvida pela equipe" : body.status === "analise" ? "Em atendimento técnico" : "Reaberta pela equipe" })
+        });
+        if (!rows.length) { sendJson(response, 404, { error: "Ocorrência não encontrada." }); return; }
+        sendJson(response, 200, serialize(rows[0]));
+      } else {
+        const row = database.prepare("SELECT * FROM occurrences WHERE id = ?").get(id);
+        if (!row) { sendJson(response, 404, { error: "Ocorrência não encontrada." }); return; }
+        database.prepare("UPDATE occurrences SET status = ?, date = ? WHERE id = ?").run(body.status, body.status === "resolvida" ? "Resolvida pela equipe" : body.status === "analise" ? "Em atendimento técnico" : "Reaberta pela equipe", id);
+        sendJson(response, 200, serialize(database.prepare("SELECT * FROM occurrences WHERE id = ?").get(id)));
+      }
+    } catch (error) {
+      sendJson(response, 502, { error: error.message });
     }
     return;
   }

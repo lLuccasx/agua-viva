@@ -141,6 +141,51 @@ h2 { margin: 0; font-size: 21px; }
 .toast { position: fixed; right: 24px; bottom: 24px; transform: translateY(90px); opacity: 0; max-width: 360px; border-radius: 7px; padding: 14px 18px; background: var(--green-900); color: #fff; box-shadow: 0 12px 30px rgba(18,61,50,.18); transition: .25s ease; }
 .toast.show { transform: translateY(0); opacity: 1; }
 
+.avatar { min-width: 38px; width: auto; padding: 0 10px; }
+.priority-badge { border-radius: 999px; padding: 5px 9px; background: #f8e2df; color: #9d3e37; font-size: 11px; font-weight: 800; }
+.admin-status { display: grid; gap: 4px; color: var(--muted); font-size: 10px; }
+.admin-status select { height: 38px; min-width: 116px; border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 0 8px; }
+.login-dialog { width: min(480px, calc(100% - 32px)); border: 0; border-radius: 10px; padding: 0; box-shadow: 0 24px 70px rgba(18,61,50,.24); }
+.login-dialog::backdrop { background: rgba(18,35,29,.52); }
+.login-dialog form { padding: 24px; }
+.login-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.login-type { height: 42px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); font-weight: 800; }
+.login-type.active { border-color: var(--green-600); background: var(--green-100); color: var(--green-700); }
+.login-submit { width: 100%; margin-top: 18px; }
+.login-demo { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.ai-launcher { position: fixed; right: 24px; bottom: 24px; z-index: 30; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--green-900); color: #fff; box-shadow: 0 14px 30px rgba(18,61,50,.28); font-family: Georgia, serif; font-size: 17px; }
+.ai-launcher span { width: 34px; height: 34px; display: grid; place-items: center; margin: auto; border: 1px solid rgba(255,255,255,.5); border-radius: 50%; }
+.ai-panel { position: fixed; right: 24px; bottom: 92px; z-index: 31; width: min(380px, calc(100% - 32px)); height: 500px; max-height: calc(100vh - 120px); display: grid; grid-template-rows: auto 1fr auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 24px 70px rgba(18,61,50,.24); transform: translateY(20px) scale(.96); opacity: 0; pointer-events: none; transition: .2s ease; }
+.ai-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+.ai-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.ai-header div { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; }
+.ai-header small { grid-column: 2; color: var(--muted); }
+.ai-status { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #55a56f; }
+.ai-header button { border: 0; background: transparent; color: var(--muted); font-size: 22px; }
+.ai-messages { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #f7faf8; }
+.ai-message { max-width: 86%; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.ai-message.assistant { align-self: flex-start; border: 1px solid var(--line); background: #fff; }
+.ai-message.user { align-self: flex-end; background: var(--green-700); color: #fff; }
+.ai-composer { display: grid; grid-template-columns: 1fr 42px; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+.ai-composer input { min-width: 0; height: 42px; border: 1px solid var(--line); border-radius: 7px; padding: 0 10px; outline: 0; }
+.ai-composer button { border: 0; border-radius: 7px; background: var(--green-700); color: #fff; }
+.area-view { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.area-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.area-heading select { height: 42px; min-width: 180px; border: 1px solid var(--line); border-radius: 7px; padding: 0 10px; background: #fff; }
+.mini-occurrence-list { display: grid; gap: 8px; }
+.neighborhood-card { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 7px; }
+.neighborhood-card div p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.history-timeline { display: grid; gap: 8px; }
+.history-timeline article { display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-left: 1px solid var(--line); }
+.history-timeline article p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.history-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warning); }
+.history-dot.resolvida { background: var(--green-600); }.history-dot.aberta { background: var(--danger); }
+.service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.service-grid article { display: grid; gap: 7px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.service-grid article span { color: var(--muted); font-size: 12px; }.service-grid article strong { overflow-wrap: anywhere; font-size: 13px; }.service-grid article a { color: var(--green-700); font-size: 12px; font-weight: 800; }
+.online-chip { border-radius: 999px; padding: 6px 9px; background: var(--green-100); color: var(--green-700); font-size: 11px; font-weight: 800; }
+.open-ai-from-view { margin-top: 4px; }
+
 @media (max-width: 820px) {
     .topbar { padding: 0 18px; }
     .app-shell { grid-template-columns: 1fr; }
@@ -168,4 +213,11 @@ h2 { margin: 0; font-size: 21px; }
     .card-actions { grid-column: 2; }
     .form-grid { grid-template-columns: 1fr; }
     .form-grid .full-width { grid-column: auto; }
+    .service-grid { grid-template-columns: 1fr; }
+    .area-heading { align-items: flex-start; flex-direction: column; }
+    .area-heading select { width: 100%; }
+    .neighborhood-card { grid-template-columns: 1fr; }
+    .history-timeline article { grid-template-columns: 10px 1fr; }
+    .history-timeline article > .status { grid-column: 2; }
+    .ai-panel { right: 12px; bottom: 80px; width: calc(100% - 24px); }
 }
