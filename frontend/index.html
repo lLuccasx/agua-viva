@@ -13,7 +13,7 @@
             <span class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 2.5C8.5 7 5.8 10.2 5.8 14.3a6.2 6.2 0 0 0 12.4 0C18.2 10.2 15.5 7 12 2.5Z"/><path d="M9.4 16.2c.5 1.2 1.4 1.8 2.6 1.8"/></svg>
             </span>
-            <span>Água Viva</span>
+            <span>Água Viva<small>Norte de Minas Gerais</small></span>
         </a>
         <nav class="topbar-actions" aria-label="Ações principais">
             <button class="icon-button" type="button" aria-label="Notificações">
@@ -38,7 +38,17 @@
                     <svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"/><path d="M12 8v4l3 2"/></svg>
                     Histórico
                 </button>
+                <button class="nav-item" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M9 20v-6h6v6"/></svg>
+                    Atendimento
+                </button>
             </nav>
+            <section class="support-mini" aria-label="Atendimento direto">
+                <p>Precisa de ajuda urgente?</p>
+                <a href="tel:+553880000100">(38) 8000-0100</a>
+                <small>WhatsApp e ligação</small>
+            </section>
+
             <section class="summary" aria-label="Resumo das ocorrências">
                 <p class="summary-label">Nesta região</p>
                 <div class="summary-row"><span><i class="dot open"></i>Abertas</span><strong id="openCount">0</strong></div>
@@ -50,8 +60,9 @@
         <section class="content">
             <div class="page-heading">
                 <div>
-                    <p class="eyebrow">Painel comunitário</p>
-                    <h1>Ocorrências de saneamento</h1>
+                    <p class="eyebrow">Painel comunitário • Norte de Minas</p>
+                    <h1>Ocorrências de saneamento básico</h1>
+                    <p class="page-subtitle">Acompanhe problemas de água e esgoto em toda a região.</p>
                 </div>
                 <button class="primary-button" id="openReportButton" type="button">
                     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -59,10 +70,31 @@
                 </button>
             </div>
 
+            <section class="region-stats" aria-label="Indicadores da região">
+                <article class="stat-card"><span>Ocorrências registradas</span><strong id="totalCount">0</strong><small>na região</small></article>
+                <article class="stat-card"><span>Casos em aberto</span><strong id="openCountCard">0</strong><small>aguardando solução</small></article>
+                <article class="stat-card"><span>Problemas resolvidos</span><strong id="resolvedCountCard">0</strong><small>confirmados pela comunidade</small></article>
+            </section>
+
             <section class="filters" aria-label="Filtros">
                 <label class="search-box">
                     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
                     <input id="searchInput" type="search" placeholder="Buscar por bairro ou problema">
+                </label>
+                <label class="select-box">
+                    <span>Município</span>
+                    <select id="cityFilter">
+                        <option value="todos">Todos</option>
+                        <option>Montes Claros</option>
+                        <option>Janaúba</option>
+                        <option>Januária</option>
+                        <option>Salinas</option>
+                        <option>Pirapora</option>
+                        <option>Francisco Sá</option>
+                        <option>Espinosa</option>
+                        <option>São Francisco</option>
+                        <option>Bocaiuva</option>
+                    </select>
                 </label>
                 <label class="select-box">
                     <span>Status</span>
@@ -73,6 +105,18 @@
                         <option value="resolvida">Resolvida</option>
                     </select>
                 </label>
+            </section>
+
+            <section class="support-banner" aria-label="Canais oficiais de atendimento">
+                <div>
+                    <p class="eyebrow">Não resolveu pelo site?</p>
+                    <h2>Fale diretamente com o atendimento regional</h2>
+                </div>
+                <div class="support-links">
+                    <a href="tel:+553832224100"><strong>(38) 3224-2100</strong><span>Telefone</span></a>
+                    <a href="https://wa.me/5538999990100" target="_blank" rel="noopener"><strong>(38) 99999-0100</strong><span>WhatsApp</span></a>
+                    <a href="mailto:atendimento@aguaviva.mg.gov.br"><strong>atendimento@aguaviva.mg.gov.br</strong><span>E-mail</span></a>
+                </div>
             </section>
 
             <div class="list-heading">
@@ -98,6 +142,12 @@
                         <option>Esgoto a céu aberto</option>
                         <option>Bueiro entupido</option>
                         <option>Enchente ou alagamento</option>
+                        <option>Rede de esgoto rompida</option>
+                        <option>Poço ou nascente contaminada</option>
+                        <option>Falta de coleta de esgoto</option>
+                        <option>Ligação clandestina</option>
+                        <option>Manutenção de caixa d'água</option>
+                        <option>Água imprópria para consumo</option>
                         <option>Outro problema</option>
                     </select>
                 </label>
@@ -107,14 +157,31 @@
                 <label>Rua ou referência
                     <input id="address" type="text" placeholder="Ex.: Rua das Palmeiras, 240" required>
                 </label>
-                <label>Cidade
-                    <input id="city" type="text" value="Campina Grande" required>
+                <label>Município
+                    <select id="city" required>
+                        <option value="">Selecione</option>
+                        <option>Montes Claros</option>
+                        <option>Janaúba</option>
+                        <option>Januária</option>
+                        <option>Salinas</option>
+                        <option>Pirapora</option>
+                        <option>Francisco Sá</option>
+                        <option>Espinosa</option>
+                        <option>São Francisco</option>
+                        <option>Bocaiuva</option>
+                    </select>
                 </label>
                 <label class="full-width">Descreva o problema
                     <textarea id="description" rows="4" placeholder="Informe detalhes que possam ajudar a equipe técnica..." required></textarea>
                 </label>
-                <label class="full-width">Seu nome
+                <label>Seu nome
                     <input id="residentName" type="text" placeholder="Nome do morador" required>
+                </label>
+                <label>Telefone ou WhatsApp
+                    <input id="residentPhone" type="tel" placeholder="(38) 99999-9999">
+                </label>
+                <label class="full-width">E-mail
+                    <input id="residentEmail" type="email" placeholder="seuemail@exemplo.com">
                 </label>
             </div>
             <div class="dialog-actions">

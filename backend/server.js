@@ -42,12 +42,17 @@ database.exec(`
     city TEXT NOT NULL,
     description TEXT NOT NULL,
     resident_name TEXT NOT NULL,
+    resident_phone TEXT,
+    resident_email TEXT,
     status TEXT NOT NULL DEFAULT 'aberta',
     date TEXT NOT NULL,
     denunciations INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
+const existingColumns = database.prepare("PRAGMA table_info(occurrences)").all().map((column) => column.name);
+if (!existingColumns.includes("resident_phone")) database.exec("ALTER TABLE occurrences ADD COLUMN resident_phone TEXT;");
+if (!existingColumns.includes("resident_email")) database.exec("ALTER TABLE occurrences ADD COLUMN resident_email TEXT;");
 
 const seedCount = database.prepare("SELECT COUNT(*) AS total FROM occurrences").get().total;
 if (seedCount === 0) {
@@ -100,6 +105,8 @@ function serialize(row) {
     city: row.city,
     description: row.description,
     residentName: row.resident_name,
+    residentPhone: row.resident_phone || "",
+    residentEmail: row.resident_email || "",
     status: row.status,
     date: row.date,
     denunciations: row.denunciations
@@ -181,6 +188,8 @@ const server = http.createServer(async (request, response) => {
             city: body.city.trim(),
             description: body.description.trim(),
             resident_name: body.residentName.trim(),
+            resident_phone: body.residentPhone?.trim() || null,
+            resident_email: body.residentEmail?.trim() || null,
             status: "aberta",
             date: "Agora",
             denunciations: 0
@@ -190,12 +199,13 @@ const server = http.createServer(async (request, response) => {
       } else {
         const insert = database.prepare(`
           INSERT INTO occurrences
-            (type, neighborhood, address, city, description, resident_name, status, date, denunciations)
-          VALUES (?, ?, ?, ?, ?, ?, 'aberta', 'Agora', 0)
+            (type, neighborhood, address, city, description, resident_name, resident_phone, resident_email, status, date, denunciations)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aberta', 'Agora', 0)
         `);
         const result = insert.run(
           body.type.trim(), body.neighborhood.trim(), body.address.trim(),
-          body.city.trim(), body.description.trim(), body.residentName.trim()
+          body.city.trim(), body.description.trim(), body.residentName.trim(),
+          body.residentPhone?.trim() || null, body.residentEmail?.trim() || null
         );
         const row = database.prepare("SELECT * FROM occurrences WHERE id = ?").get(result.lastInsertRowid);
         sendJson(response, 201, serialize(row));
@@ -206,10 +216,10 @@ const server = http.createServer(async (request, response) => {
           if (!required.some((field) => !String(body[field] || "").trim())) {
             const insert = database.prepare(`
               INSERT INTO occurrences
-                (type, neighborhood, address, city, description, resident_name, status, date, denunciations)
-              VALUES (?, ?, ?, ?, ?, ?, 'aberta', 'Agora', 0)
+                (type, neighborhood, address, city, description, resident_name, resident_phone, resident_email, status, date, denunciations)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aberta', 'Agora', 0)
             `);
-            const result = insert.run(body.type.trim(), body.neighborhood.trim(), body.address.trim(), body.city.trim(), body.description.trim(), body.residentName.trim());
+            const result = insert.run(body.type.trim(), body.neighborhood.trim(), body.address.trim(), body.city.trim(), body.description.trim(), body.residentName.trim(), body.residentPhone?.trim() || null, body.residentEmail?.trim() || null);
             const row = database.prepare("SELECT * FROM occurrences WHERE id = ?").get(result.lastInsertRowid);
             sendJson(response, 201, serialize(row));
             return;
@@ -282,16 +292,19 @@ async function seedSupabase() {
   if (!useSupabase) return;
 
   try {
-    const rows = await supabaseRequest("occurrences?select=id&limit=1");
-    if (rows.length > 0) return;
+    const rows = await supabaseRequest("occurrences?select=id");
+    if (rows.length >= 9) return;
 
     await supabaseRequest("occurrences", {
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify([
-        { type: "Vazamento de água", neighborhood: "Centro", address: "Rua João Pessoa", city: "Campina Grande", description: "Vazamento constante na calçada ocupa parte da via.", resident_name: "Maria Silva", status: "analise", date: "Hoje, 08:30", denunciations: 2 },
-        { type: "Esgoto a céu aberto", neighborhood: "Jardim Paulistano", address: "Rua das Mangueiras", city: "Campina Grande", description: "Esgoto vem retornando para a rua após cada chuva.", resident_name: "João Pereira", status: "aberta", date: "Ontem, 16:10", denunciations: 5 },
-        { type: "Falta de água", neighborhood: "Bodocongó", address: "Avenida Brasília", city: "Campina Grande", description: "O abastecimento está interrompido há mais de dois dias.", resident_name: "Ana Souza", status: "resolvida", date: "09 dez, 11:45", denunciations: 1 }
+        { type: "Água imprópria para consumo", neighborhood: "Bairro Santa Luzia", address: "Praça da Fonte", city: "Salinas", description: "A água está com forte alteração de cor e odor desde o último abastecimento.", resident_name: "Carlos Mendes", resident_phone: "(38) 99321-8850", resident_email: "carlos.mendes@email.com", status: "analise", date: "Hoje, 10:05", denunciations: 7 },
+        { type: "Bueiro entupido", neighborhood: "Nova Pirapora", address: "Rua São João, próximo ao mercado", city: "Pirapora", description: "A boca de lobo está acumulando lixo e a rua já começa a alagar durante a chuva.", resident_name: "Beatriz Lima", resident_phone: "(38) 98456-2012", resident_email: "beatriz.lima@email.com", status: "aberta", date: "11 dez, 16:20", denunciations: 4 },
+        { type: "Rede de esgoto rompida", neighborhood: "Povoado Várzea", address: "Estrada Vicente Nunes", city: "Francisco Sá", description: "Uma rede exposta está contaminando o terreno próximo às casas da comunidade.", resident_name: "Lucas Gomes", resident_phone: "(38) 99118-7821", resident_email: "lucas.gomes@email.com", status: "aberta", date: "10 dez, 09:12", denunciations: 6 },
+        { type: "Falta de coleta de esgoto", neighborhood: "Distrito Industrial", address: "Rua dos Tanques", city: "Espinosa", description: "Moradores não recebem coleta regular e o sistema improvisado causa mau cheiro.", resident_name: "Fernanda Rocha", resident_phone: "(38) 98502-4401", resident_email: "fernanda.rocha@email.com", status: "analise", date: "09 dez, 14:35", denunciations: 3 },
+        { type: "Poço ou nascente contaminada", neighborhood: "Zona Rural", address: "Comunidade São Benedito", city: "São Francisco", description: "A água da nascente usada pela comunidade apresenta espuma e alteração de cor.", resident_name: "Antônio Reis", resident_phone: "(38) 99872-6658", resident_email: "antonio.reis@email.com", status: "aberta", date: "08 dez, 11:50", denunciations: 9 },
+        { type: "Manutenção de caixa d'água", neighborhood: "Vila Nova", address: "Rua das Palmeiras", city: "Bocaiuva", description: "A caixa comunitária está sem limpeza há meses e o serviço de abastecimento está irregular.", resident_name: "Patrícia Alves", resident_phone: "(38) 98844-7723", resident_email: "patricia.alves@email.com", status: "resolvida", date: "07 dez, 15:10", denunciations: 2 }
       ])
     });
   } catch (error) {

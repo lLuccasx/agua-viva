@@ -6,6 +6,8 @@ create table if not exists public.occurrences (
   city text not null,
   description text not null,
   resident_name text not null,
+  resident_phone text,
+  resident_email text,
   status text not null default 'aberta' check (status in ('aberta', 'analise', 'resolvida')),
   date text not null,
   denunciations integer not null default 0,

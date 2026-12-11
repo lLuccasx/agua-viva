@@ -2,42 +2,15 @@ const STORAGE_KEY = "aguaVivaOccurrences";
 const API_URL = "/api/occurrences";
 
 const starterOccurrences = [
-    {
-        id: 1,
-        type: "Vazamento de água",
-        neighborhood: "Centro",
-        address: "Rua João Pessoa",
-        city: "Campina Grande",
-        description: "Vazamento constante na calçada ocupa parte da via.",
-        residentName: "Maria Silva",
-        status: "analise",
-        date: "Hoje, 08:30",
-        denunciations: 2
-    },
-    {
-        id: 2,
-        type: "Esgoto a céu aberto",
-        neighborhood: "Jardim Paulistano",
-        address: "Rua das Mangueiras",
-        city: "Campina Grande",
-        description: "Esgoto vem retornando para a rua após cada chuva.",
-        residentName: "João Pereira",
-        status: "aberta",
-        date: "Ontem, 16:10",
-        denunciations: 5
-    },
-    {
-        id: 3,
-        type: "Falta de água",
-        neighborhood: "Bodocongó",
-        address: "Avenida Brasília",
-        city: "Campina Grande",
-        description: "O abastecimento está interrompido há mais de dois dias.",
-        residentName: "Ana Souza",
-        status: "resolvida",
-        date: "09 dez, 11:45",
-        denunciations: 1
-    }
+    { id: 1, type: "Vazamento de água", neighborhood: "Centro", address: "Rua Deputado Álvaro Lopes", city: "Montes Claros", description: "O vazamento abriu um buraco na calçada e está desperdiçando água há três dias.", residentName: "Maria Silva", residentPhone: "(38) 98811-2045", residentEmail: "maria.silva@email.com", status: "analise", date: "Hoje, 08:30", denunciations: 2 },
+    { id: 2, type: "Esgoto a céu aberto", neighborhood: "Bairro São José", address: "Rua das Mangueiras", city: "Janaúba", description: "O esgoto voltou para a rua após o vazamento da tubulação principal.", residentName: "João Pereira", residentPhone: "(38) 99204-1188", residentEmail: "joao.pereira@email.com", status: "aberta", date: "Hoje, 07:15", denunciations: 5 },
+    { id: 3, type: "Falta de água", neighborhood: "Loteamento Primavera", address: "Avenida Brasília", city: "Januária", description: "O abastecimento está interrompido há mais de dois dias em toda a região.", residentName: "Ana Souza", residentPhone: "(38) 98711-6034", residentEmail: "ana.souza@email.com", status: "resolvida", date: "Ontem, 18:40", denunciations: 1 },
+    { id: 4, type: "Água imprópria para consumo", neighborhood: "Bairro Santa Luzia", address: "Praça da Fonte", city: "Salinas", description: "A água está com forte alteração de cor e odor desde o último abastecimento.", residentName: "Carlos Mendes", residentPhone: "(38) 99321-8850", residentEmail: "carlos.mendes@email.com", status: "analise", date: "Hoje, 10:05", denunciations: 7 },
+    { id: 5, type: "Bueiro entupido", neighborhood: "Nova Pirapora", address: "Rua São João, próximo ao mercado", city: "Pirapora", description: "A boca de lobo está acumulando lixo e a rua já começa a alagar durante a chuva.", residentName: "Beatriz Lima", residentPhone: "(38) 98456-2012", residentEmail: "beatriz.lima@email.com", status: "aberta", date: "11 dez, 16:20", denunciations: 4 },
+    { id: 6, type: "Rede de esgoto rompida", neighborhood: "Povoado Várzea", address: "Estrada Vicente Nunes", city: "Francisco Sá", description: "Uma rede exposta está contaminando o terreno próximo às casas da comunidade.", residentName: "Lucas Gomes", residentPhone: "(38) 99118-7821", residentEmail: "lucas.gomes@email.com", status: "aberta", date: "10 dez, 09:12", denunciations: 6 },
+    { id: 7, type: "Falta de coleta de esgoto", neighborhood: "Distrito Industrial", address: "Rua dos Tanques", city: "Espinosa", description: "Moradores não recebem coleta regular e o sistema improvisado causa mau cheiro.", residentName: "Fernanda Rocha", residentPhone: "(38) 98502-4401", residentEmail: "fernanda.rocha@email.com", status: "analise", date: "09 dez, 14:35", denunciations: 3 },
+    { id: 8, type: "Poço ou nascente contaminada", neighborhood: "Zona Rural", address: "Comunidade São Benedito", city: "São Francisco", description: "A água da nascente usada pela comunidade apresenta espuma e alteração de cor.", residentName: "Antônio Reis", residentPhone: "(38) 99872-6658", residentEmail: "antonio.reis@email.com", status: "aberta", date: "08 dez, 11:50", denunciations: 9 },
+    { id: 9, type: "Manutenção de caixa d'água", neighborhood: "Vila Nova", address: "Rua das Palmeiras", city: "Bocaiuva", description: "A caixa comunitária está sem limpeza há meses e o serviço de abastecimento está irregular.", residentName: "Patrícia Alves", residentPhone: "(38) 98844-7723", residentEmail: "patricia.alves@email.com", status: "resolvida", date: "07 dez, 15:10", denunciations: 2 }
 ];
 
 let occurrences = loadOccurrences();
@@ -47,6 +20,7 @@ const form = document.getElementById("reportForm");
 const list = document.getElementById("occurrenceList");
 const searchInput = document.getElementById("searchInput");
 const statusFilter = document.getElementById("statusFilter");
+const cityFilter = document.getElementById("cityFilter");
 
 function loadOccurrences() {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -72,16 +46,21 @@ function statusLabel(status) {
 function render() {
     const term = searchInput.value.trim().toLowerCase();
     const status = statusFilter.value;
+    const city = cityFilter.value;
 
     const filtered = occurrences.filter((item) => {
         const matchesText = `${item.type} ${item.neighborhood} ${item.address} ${item.city}`.toLowerCase().includes(term);
         const matchesStatus = status === "todos" || item.status === status;
-        return matchesText && matchesStatus;
+        const matchesCity = city === "todos" || item.city === city;
+        return matchesText && matchesStatus && matchesCity;
     });
 
     document.getElementById("openCount").textContent = occurrences.filter((item) => item.status === "aberta").length;
     document.getElementById("progressCount").textContent = occurrences.filter((item) => item.status === "analise").length;
     document.getElementById("resolvedCount").textContent = occurrences.filter((item) => item.status === "resolvida").length;
+    document.getElementById("totalCount").textContent = occurrences.length;
+    document.getElementById("openCountCard").textContent = occurrences.filter((item) => item.status === "aberta" || item.status === "analise").length;
+    document.getElementById("resolvedCountCard").textContent = occurrences.filter((item) => item.status === "resolvida").length;
     document.getElementById("resultCount").textContent = `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`;
 
     if (!filtered.length) {
@@ -101,13 +80,15 @@ function render() {
                 </div>
                 <p class="card-meta">${escapeHtml(item.neighborhood)} · ${escapeHtml(item.address)} · ${item.date}</p>
                 <p class="card-description">${escapeHtml(item.description)}</p>
+                ${item.residentPhone || item.residentEmail ? `<p class="card-contact">Contato do morador: ${item.residentPhone ? escapeHtml(item.residentPhone) : ""}${item.residentPhone && item.residentEmail ? " • " : ""}${item.residentEmail ? escapeHtml(item.residentEmail) : ""}</p>` : ""}
             </div>
             <div class="card-actions">
-                ${item.status === "resolvida" || item.status === "aberta" ? `
-                    <button class="denounce-button" type="button" data-denounce="${item.id}" ${item.status === "aberta" ? "disabled" : ""}>
-                        ${item.status === "resolvida" ? `Problema continua · ${item.denunciations}` : `Denúncias · ${item.denunciations}`}
-                    </button>
-                ` : `<span class="card-meta">${item.denunciations} denúncias</span>`}
+                ${item.status === "resolvida" ? `
+                    <button class="denounce-button" type="button" data-denounce="${item.id}" data-reason="Problema continua">Problema continua · ${item.denunciations}</button>
+                ` : `
+                    <button class="denounce-button" type="button" data-denounce="${item.id}" data-reason="Ainda não resolvido">Ainda não resolvido · ${item.denunciations}</button>
+                    <button class="denounce-button secondary-denounce" type="button" data-denounce="${item.id}" data-reason="Sem retorno da equipe">Sem retorno</button>
+                `}
             </div>
         </article>
     `).join("");
@@ -139,7 +120,9 @@ form.addEventListener("submit", async (event) => {
         address: document.getElementById("address").value.trim(),
         city: document.getElementById("city").value.trim(),
         description: document.getElementById("description").value.trim(),
-        residentName: document.getElementById("residentName").value.trim()
+        residentName: document.getElementById("residentName").value.trim(),
+        residentPhone: document.getElementById("residentPhone").value.trim(),
+        residentEmail: document.getElementById("residentEmail").value.trim()
     };
 
     try {
@@ -167,12 +150,14 @@ form.addEventListener("submit", async (event) => {
 
 searchInput.addEventListener("input", render);
 statusFilter.addEventListener("change", render);
+cityFilter.addEventListener("change", render);
 
 list.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-denounce]");
     if (!button) return;
 
     const occurrence = occurrences.find((item) => item.id === Number(button.dataset.denounce));
+    const reason = button.dataset.reason || "Ocorrência confirmada";
     if (!occurrence) return;
 
     try {
@@ -181,7 +166,7 @@ list.addEventListener("click", async (event) => {
         const updatedOccurrence = await response.json();
         const index = occurrences.findIndex((item) => item.id === updatedOccurrence.id);
         occurrences[index] = updatedOccurrence;
-        showToast("Denúncia registrada. A ocorrência voltou para aberta.");
+        showToast(`${reason}: denúncia registrada e ocorrência reaberta.`);
     } catch (error) {
         occurrence.denunciations += 1;
         occurrence.status = "aberta";
