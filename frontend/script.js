@@ -16,6 +16,7 @@ const starterOccurrences = [
 let occurrences = loadOccurrences();
 let session = JSON.parse(sessionStorage.getItem("aguaVivaSession") || "null");
 let selectedRole = "morador";
+let accountMode = "login";
 
 const dialog = document.getElementById("reportDialog");
 const form = document.getElementById("reportForm");
@@ -318,10 +319,31 @@ document.getElementById("accountButton").addEventListener("click", () => {
     loginDialog.showModal();
 });
 document.getElementById("closeLogin").addEventListener("click", () => loginDialog.close());
+document.querySelectorAll(".account-mode-button").forEach((button) => {
+    button.addEventListener("click", () => {
+        accountMode = button.dataset.mode;
+        document.querySelectorAll(".account-mode-button").forEach((item) => item.classList.toggle("active", item === button));
+        document.querySelectorAll(".register-only").forEach((field) => field.hidden = accountMode !== "register");
+        document.querySelector(".login-submit").textContent = accountMode === "register" ? "Criar conta" : "Entrar";
+        document.getElementById("registerName").required = accountMode === "register";
+        document.getElementById("registerPasswordConfirm").required = accountMode === "register";
+        updateAdminCodeVisibility();
+    });
+});
+
+function updateAdminCodeVisibility() {
+    const field = document.querySelector(".admin-code");
+    if (field) {
+        field.hidden = !(accountMode === "register" && selectedRole === "admin");
+        document.getElementById("registerAdminCode").required = accountMode === "register" && selectedRole === "admin";
+    }
+}
+
 document.querySelectorAll(".login-type").forEach((button) => {
     button.addEventListener("click", () => {
         selectedRole = button.dataset.role;
         document.querySelectorAll(".login-type").forEach((item) => item.classList.toggle("active", item === button));
+        updateAdminCodeVisibility();
     });
 });
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
@@ -329,6 +351,23 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
     const email = document.getElementById("loginEmail").value;
     const password = document.getElementById("loginPassword").value;
     try {
+        if (accountMode === "register") {
+            const name = document.getElementById("registerName").value.trim();
+            const confirmation = document.getElementById("registerPasswordConfirm").value;
+            const adminCode = document.getElementById("registerAdminCode").value;
+            if (password !== confirmation) throw new Error("As duas senhas não conferem.");
+            const response = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: selectedRole, name, email, password, adminCode }) });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error);
+            session = result;
+            sessionStorage.setItem("aguaVivaSession", JSON.stringify(session));
+            syncAccount();
+            loginDialog.close();
+            render();
+            showToast("Conta criada com sucesso.");
+            return;
+        }
+
         const response = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: selectedRole, email, password }) });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error);

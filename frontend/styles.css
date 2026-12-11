@@ -151,6 +151,9 @@ h2 { margin: 0; font-size: 21px; }
 .login-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
 .login-type { height: 42px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); font-weight: 800; }
 .login-type.active { border-color: var(--green-600); background: var(--green-100); color: var(--green-700); }
+.account-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.account-mode-button { height: 38px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-weight: 800; }
+.account-mode-button.active { border-bottom-color: var(--green-700); color: var(--green-700); }
 .login-submit { width: 100%; margin-top: 18px; }
 .login-demo { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
 .ai-launcher { position: fixed; right: 24px; bottom: 24px; z-index: 30; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--green-900); color: #fff; box-shadow: 0 14px 30px rgba(18,61,50,.28); font-family: Georgia, serif; font-size: 17px; }

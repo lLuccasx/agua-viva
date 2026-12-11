@@ -201,12 +201,25 @@
                 <button class="login-type active" type="button" data-role="morador">Morador</button>
                 <button class="login-type" type="button" data-role="admin">Administrador</button>
             </div>
+            <div class="account-mode">
+                <button class="account-mode-button active" type="button" data-mode="login">Entrar</button>
+                <button class="account-mode-button" type="button" data-mode="register">Criar conta</button>
+            </div>
             <div class="form-grid">
+                <label class="full-width register-only" hidden>Nome completo
+                    <input id="registerName" type="text" placeholder="Seu nome completo">
+                </label>
                 <label class="full-width">E-mail
                     <input id="loginEmail" type="email" placeholder="nome@email.com" required>
                 </label>
                 <label class="full-width">Senha
-                    <input id="loginPassword" type="password" placeholder="Sua senha" required>
+                    <input id="loginPassword" type="password" placeholder="Sua senha" minlength="6" required>
+                </label>
+                <label class="full-width register-only" hidden>Confirmar senha
+                    <input id="registerPasswordConfirm" type="password" placeholder="Repita sua senha" minlength="6">
+                </label>
+                <label class="full-width register-only admin-code" hidden>Código administrativo
+                    <input id="registerAdminCode" type="password" placeholder="Código autorizado">
                 </label>
             </div>
             <button class="primary-button login-submit" type="submit">Entrar</button>

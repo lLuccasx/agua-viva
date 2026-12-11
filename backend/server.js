@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
+const crypto = require("node:crypto");
 
 const envPath = path.join(__dirname, ".env");
 if (fs.existsSync(envPath)) {
@@ -19,6 +20,19 @@ const database = new DatabaseSync(databasePath);
 const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/rest\/v1\/?.*$/, "").replace(/\/$/, "");
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY || "";
 const useSupabase = Boolean(supabaseUrl && supabaseKey);
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt:${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  if (!stored || !stored.startsWith("scrypt:")) return false;
+  const [, salt, expected] = stored.split(":");
+  const actual = crypto.scryptSync(password, salt, 64).toString("hex");
+  return crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(expected, "hex"));
+}
 
 async function supabaseRequest(endpoint, options = {}) {
   const headers = {
@@ -168,21 +182,109 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (url.pathname === "/api/login" && request.method === "POST") {
+  if (url.pathname === "/api/register" && request.method === "POST") {
+    let body;
     try {
-      const body = await readJson(request);
+      body = await readJson(request);
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const role = body.role === "admin" ? "admin" : "morador";
+
+      if (name.length < 3 || !email.includes("@") || password.length < 6) {
+        sendJson(response, 400, { error: "Informe nome, e-mail e uma senha com pelo menos 6 caracteres." });
+        return;
+      }
+      if (role === "admin" && body.adminCode !== "agua-admin-2026") {
+        sendJson(response, 403, { error: "Código administrativo inválido." });
+        return;
+      }
+
+      if (useSupabase) {
+        const existing = await supabaseRequest(`accounts?select=id&email=eq.${encodeURIComponent(email)}&limit=1`);
+        if (existing.length) {
+          sendJson(response, 409, { error: "Já existe uma conta com este e-mail." });
+          return;
+        }
+        const rows = await supabaseRequest("accounts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({ name, email, password_hash: hashPassword(password), role })
+        });
+        sendJson(response, 201, { token: `agua-viva-${role}-${rows[0].id}`, role, name, email });
+      } else {
+        database.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+        const existing = database.prepare("SELECT id FROM accounts WHERE email = ?").get(email);
+        if (existing) { sendJson(response, 409, { error: "Já existe uma conta com este e-mail." }); return; }
+        const result = database.prepare("INSERT INTO accounts (name, email, password_hash, role) VALUES (?, ?, ?, ?)").run(name, email, hashPassword(password), role);
+        sendJson(response, 201, { token: `agua-viva-${role}-${result.lastInsertRowid}`, role, name, email });
+      }
+    } catch (error) {
+      if (useSupabase) {
+        if (body) {
+          const name = String(body.name || "").trim();
+          const email = String(body.email || "").trim().toLowerCase();
+          const password = String(body.password || "");
+          const role = body.role === "admin" ? "admin" : "morador";
+          if (name.length >= 3 && email.includes("@") && password.length >= 6 && (role !== "admin" || body.adminCode === "agua-admin-2026")) {
+            database.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+            const existing = database.prepare("SELECT id FROM accounts WHERE email = ?").get(email);
+            if (existing) { sendJson(response, 409, { error: "Já existe uma conta com este e-mail." }); return; }
+            const result = database.prepare("INSERT INTO accounts (name, email, password_hash, role) VALUES (?, ?, ?, ?)").run(name, email, hashPassword(password), role);
+            sendJson(response, 201, { token: `agua-viva-${role}-${result.lastInsertRowid}`, role, name, email });
+            return;
+          }
+        }
+      }
+      sendJson(response, 400, { error: error.message });
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/login" && request.method === "POST") {
+    let body;
+    try {
+      body = await readJson(request);
       const role = body.role === "admin" ? "admin" : "morador";
       const accounts = {
         morador: { email: "morador@aguaviva.com", password: "morador123", name: "Morador" },
         admin: { email: "admin@aguaviva.com", password: "admin123", name: "Administrador Regional" }
       };
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+
+      if (useSupabase) {
+        const rows = await supabaseRequest(`accounts?select=id,name,email,role,password_hash&email=eq.${encodeURIComponent(email)}&role=eq.${role}&limit=1`);
+        if (rows.length && verifyPassword(password, rows[0].password_hash)) {
+          sendJson(response, 200, { token: `agua-viva-${role}-${rows[0].id}`, role, name: rows[0].name, email: rows[0].email });
+          return;
+        }
+      } else {
+        database.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+        const row = database.prepare("SELECT id, name, email, role, password_hash FROM accounts WHERE email = ? AND role = ?").get(email, role);
+        if (row && verifyPassword(password, row.password_hash)) {
+          sendJson(response, 200, { token: `agua-viva-${role}-${row.id}`, role, name: row.name, email: row.email });
+          return;
+        }
+      }
+
       const account = accounts[role];
-      if (String(body.email || "").trim().toLowerCase() !== account.email || String(body.password || "") !== account.password) {
+      if (email !== account.email || password !== account.password) {
         sendJson(response, 401, { error: "E-mail ou senha incorretos." });
         return;
       }
       sendJson(response, 200, { token: `demo-${role}-agua-viva`, role, name: account.name, email: account.email });
     } catch (error) {
+      if (body) {
+        database.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+        const email = String(body.email || "").trim().toLowerCase();
+        const role = body.role === "admin" ? "admin" : "morador";
+        const row = database.prepare("SELECT id, name, email, role, password_hash FROM accounts WHERE email = ? AND role = ?").get(email, role);
+        if (row && verifyPassword(String(body.password || ""), row.password_hash)) {
+          sendJson(response, 200, { token: `agua-viva-${role}-${row.id}`, role, name: row.name, email: row.email });
+          return;
+        }
+      }
       sendJson(response, 400, { error: error.message });
     }
     return;
