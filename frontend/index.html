@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1b6b57">
+    <title>Água Viva | Ocorrências de Saneamento</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="#" aria-label="Água Viva">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 2.5C8.5 7 5.8 10.2 5.8 14.3a6.2 6.2 0 0 0 12.4 0C18.2 10.2 15.5 7 12 2.5Z"/><path d="M9.4 16.2c.5 1.2 1.4 1.8 2.6 1.8"/></svg>
+            </span>
+            <span>Água Viva</span>
+        </a>
+        <nav class="topbar-actions" aria-label="Ações principais">
+            <button class="icon-button" type="button" aria-label="Notificações">
+                <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+            </button>
+            <button class="avatar" type="button" aria-label="Perfil do usuário">L</button>
+        </nav>
+    </header>
+
+    <main class="app-shell">
+        <aside class="sidebar">
+            <nav class="side-nav" aria-label="Navegação">
+                <button class="nav-item active" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
+                    Ocorrências
+                </button>
+                <button class="nav-item" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M12 21s7-4.6 7-11A7 7 0 1 0 5 10c0 6.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    Meu bairro
+                </button>
+                <button class="nav-item" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"/><path d="M12 8v4l3 2"/></svg>
+                    Histórico
+                </button>
+            </nav>
+            <section class="summary" aria-label="Resumo das ocorrências">
+                <p class="summary-label">Nesta região</p>
+                <div class="summary-row"><span><i class="dot open"></i>Abertas</span><strong id="openCount">0</strong></div>
+                <div class="summary-row"><span><i class="dot progress"></i>Em análise</span><strong id="progressCount">0</strong></div>
+                <div class="summary-row"><span><i class="dot resolved"></i>Resolvidas</span><strong id="resolvedCount">0</strong></div>
+            </section>
+        </aside>
+
+        <section class="content">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">Painel comunitário</p>
+                    <h1>Ocorrências de saneamento</h1>
+                </div>
+                <button class="primary-button" id="openReportButton" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    Nova ocorrência
+                </button>
+            </div>
+
+            <section class="filters" aria-label="Filtros">
+                <label class="search-box">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <input id="searchInput" type="search" placeholder="Buscar por bairro ou problema">
+                </label>
+                <label class="select-box">
+                    <span>Status</span>
+                    <select id="statusFilter">
+                        <option value="todos">Todos</option>
+                        <option value="aberta">Aberta</option>
+                        <option value="analise">Em análise</option>
+                        <option value="resolvida">Resolvida</option>
+                    </select>
+                </label>
+            </section>
+
+            <div class="list-heading">
+                <h2>Ocorrências recentes</h2>
+                <span id="resultCount"></span>
+            </div>
+            <div class="occurrence-list" id="occurrenceList"></div>
+        </section>
+    </main>
+
+    <dialog class="report-dialog" id="reportDialog">
+        <form id="reportForm">
+            <div class="dialog-heading">
+                <div><p class="eyebrow">Relatar problema</p><h2>Nova ocorrência</h2></div>
+                <button class="dialog-close" id="closeDialog" type="button" aria-label="Fechar">×</button>
+            </div>
+            <div class="form-grid">
+                <label>Tipo do problema
+                    <select id="problemType" required>
+                        <option value="">Selecione</option>
+                        <option>Falta de água</option>
+                        <option>Vazamento de água</option>
+                        <option>Esgoto a céu aberto</option>
+                        <option>Bueiro entupido</option>
+                        <option>Enchente ou alagamento</option>
+                        <option>Outro problema</option>
+                    </select>
+                </label>
+                <label>Bairro
+                    <input id="neighborhood" type="text" placeholder="Ex.: Jardim das Flores" required>
+                </label>
+                <label>Rua ou referência
+                    <input id="address" type="text" placeholder="Ex.: Rua das Palmeiras, 240" required>
+                </label>
+                <label>Cidade
+                    <input id="city" type="text" value="Campina Grande" required>
+                </label>
+                <label class="full-width">Descreva o problema
+                    <textarea id="description" rows="4" placeholder="Informe detalhes que possam ajudar a equipe técnica..." required></textarea>
+                </label>
+                <label class="full-width">Seu nome
+                    <input id="residentName" type="text" placeholder="Nome do morador" required>
+                </label>
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary-button" id="cancelDialog" type="button">Cancelar</button>
+                <button class="primary-button" type="submit">Enviar ocorrência</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+</body>
+</html>
