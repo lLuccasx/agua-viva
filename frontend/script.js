@@ -198,6 +198,8 @@ function syncAccount() {
         accountButton.textContent = "Entrar";
         accountButton.title = "Entrar no sistema";
     }
+
+    document.body.classList.toggle("auth-gate", !session);
 }
 
 function setView(view) {
@@ -275,7 +277,6 @@ function aiReply(message) {
 }
 
 render();
-syncAccount();
 loadFromApi().catch(() => showToast("Modo offline: exibindo dados locais."));
 
 list.addEventListener("change", async (event) => {
@@ -307,6 +308,17 @@ document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
 });
 
 const loginDialog = document.getElementById("loginDialog");
+syncAccount();
+accountMode = "login";
+document.querySelectorAll(".register-only").forEach((field) => field.hidden = true);
+document.querySelector(".login-submit").textContent = "Entrar";
+document.querySelectorAll(".account-mode-button").forEach((item) => item.classList.toggle("active", item.dataset.mode === "login"));
+if (!session) {
+    loginDialog.showModal();
+}
+loginDialog.addEventListener("cancel", (event) => {
+    if (!session) event.preventDefault();
+});
 document.getElementById("accountButton").addEventListener("click", () => {
     if (session) {
         session = null;
@@ -314,11 +326,14 @@ document.getElementById("accountButton").addEventListener("click", () => {
         syncAccount();
         render();
         showToast("Você saiu da sua conta.");
+        loginDialog.showModal();
         return;
     }
     loginDialog.showModal();
 });
-document.getElementById("closeLogin").addEventListener("click", () => loginDialog.close());
+document.getElementById("closeLogin").addEventListener("click", () => {
+    if (session) loginDialog.close();
+});
 document.querySelectorAll(".account-mode-button").forEach((button) => {
     button.addEventListener("click", () => {
         accountMode = button.dataset.mode;

@@ -13,6 +13,14 @@
 
 * { box-sizing: border-box; }
 
+body.auth-gate .topbar,
+body.auth-gate .app-shell,
+body.auth-gate .ai-launcher,
+body.auth-gate .ai-panel { visibility: hidden; }
+body.auth-gate .login-dialog { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border-radius: 0; }
+body.auth-gate .login-dialog form { min-height: 100vh; width: min(480px, calc(100% - 32px)); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; }
+body.auth-gate .login-dialog .dialog-close { display: none; }
+body.auth-gate { background: radial-gradient(circle at 50% 20%, #eef6f2, #dfe8e3); }
 body {
     margin: 0;
     min-width: 320px;
@@ -147,6 +155,7 @@ h2 { margin: 0; font-size: 21px; }
 .admin-status select { height: 38px; min-width: 116px; border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 0 8px; }
 .login-dialog { width: min(480px, calc(100% - 32px)); border: 0; border-radius: 10px; padding: 0; box-shadow: 0 24px 70px rgba(18,61,50,.24); }
 .login-dialog::backdrop { background: rgba(18,35,29,.52); }
+body.auth-gate .login-dialog::backdrop { background: rgba(241,246,243,.92); }
 .login-dialog form { padding: 24px; }
 .login-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
 .login-type { height: 42px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); font-weight: 800; }

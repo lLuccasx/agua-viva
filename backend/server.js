@@ -276,6 +276,18 @@ const server = http.createServer(async (request, response) => {
       sendJson(response, 200, { token: `demo-${role}-agua-viva`, role, name: account.name, email: account.email });
     } catch (error) {
       if (body) {
+        const demoAccounts = {
+          morador: { email: "morador@aguaviva.com", password: "morador123", name: "Morador" },
+          admin: { email: "admin@aguaviva.com", password: "admin123", name: "Administrador Regional" }
+        };
+        const demoRole = body.role === "admin" ? "admin" : "morador";
+        const demo = demoAccounts[demoRole];
+        const demoEmail = String(body.email || "").trim().toLowerCase();
+        const demoPassword = String(body.password || "");
+        if (demoEmail === demo.email && demoPassword === demo.password) {
+          sendJson(response, 200, { token: `demo-${demoRole}-agua-viva`, role: demoRole, name: demo.name, email: demo.email });
+          return;
+        }
         database.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
         const email = String(body.email || "").trim().toLowerCase();
         const role = body.role === "admin" ? "admin" : "morador";
