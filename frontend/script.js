@@ -18,6 +18,13 @@ let session = JSON.parse(sessionStorage.getItem("aguaVivaSession") || "null");
 let selectedRole = "morador";
 let accountMode = "login";
 
+const regionalNews = [
+    { category: "Infraestrutura", date: "14 dez", title: "Operação emergencial reforça abastecimento em Montes Claros", summary: "Equipes iniciaram manutenção preventiva em reservatórios e linhas de distribuição." },
+    { category: "Orientação", date: "13 dez", title: "Como proteger a água da residência durante vazamentos", summary: "Guia rápido sobre armazenamento seguro, limpeza de reservatórios e consumo responsável." },
+    { category: "Comunidade", date: "12 dez", title: "Moradores aceleram identificação de problemas no Norte de Minas", summary: "A participação comunitária ajuda as equipes a organizar prioridades por região." },
+    { category: "Saúde", date: "10 dez", title: "Quando suspeitar que a água está imprópria para consumo", summary: "Mudança de cor, odor ou sabor podem indicar contaminação e exigem análise técnica." }
+];
+
 const dialog = document.getElementById("reportDialog");
 const form = document.getElementById("reportForm");
 const list = document.getElementById("occurrenceList");
@@ -243,6 +250,21 @@ function setView(view) {
                 <article><span class="history-dot ${item.status}"></span><div><strong>${escapeHtml(item.type)}</strong><p>${escapeHtml(item.city)} • ${escapeHtml(item.address)} • ${escapeHtml(item.date)}</p></div><span class="status ${item.status}">${statusLabel(item.status)}</span></article>`).join("")}</div></section>`;
     }
 
+    if (view === "noticias") {
+        list.innerHTML = `<section class="area-view news-view"><div class="area-heading"><div><p class="eyebrow">Informação regional</p><h2>Notícias do saneamento</h2></div><span class="online-chip">Atualizado hoje</span></div>
+            <div class="news-grid">${regionalNews.map((news, index) => `
+                <article class="news-card ${index === 0 ? "featured" : ""}">
+                    <div class="news-image" aria-hidden="true"><span>${String(index + 1).padStart(2, "0")}</span></div>
+                    <div class="news-content"><div class="news-meta"><span>${escapeHtml(news.category)}</span><time>${escapeHtml(news.date)}</time></div><h3>${escapeHtml(news.title)}</h3><p>${escapeHtml(news.summary)}</p><button type="button" data-news="${index}">Ler resumo</button></div>
+                </article>`).join("")}</div></section>`;
+        list.querySelectorAll("[data-news]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const news = regionalNews[Number(button.dataset.news)];
+                showToast(`${news.category}: ${news.summary}`);
+            });
+        });
+    }
+
     if (view === "atendimento") {
         list.innerHTML = `<section class="area-view"><div class="area-heading"><div><p class="eyebrow">Central regional</p><h2>Atendimento</h2></div><span class="online-chip">IA disponível</span></div>
             <div class="service-grid">
@@ -263,13 +285,31 @@ function renderBairro(city) {
 
 function openAi() {
     document.getElementById("aiPanel").classList.add("open");
+    const messages = document.getElementById("aiMessages");
+    if (!document.getElementById("aiQuickActions")) {
+        messages.insertAdjacentHTML("beforeend", `<div class="ai-quick-actions" id="aiQuickActions">
+            <button type="button" data-question="Como registrar um problema?">Registrar problema</button>
+            <button type="button" data-question="Como funciona a prioridade?">Ver prioridades</button>
+            <button type="button" data-question="Quais são os contatos?">Canais de contato</button>
+        </div>`);
+        messages.querySelectorAll("[data-question]").forEach((button) => {
+            button.addEventListener("click", () => {
+                document.getElementById("aiInput").value = button.dataset.question;
+                document.getElementById("aiForm").requestSubmit();
+            });
+        });
+    }
     document.getElementById("aiInput").focus();
 }
 
 function aiReply(message) {
     const text = message.toLowerCase();
+    if (text.includes("registr") || text.includes("abrir") || text.includes("nova ocorrência") || text.includes("problema")) {
+        return "Para registrar: escolha o tipo do problema, município, bairro e referência da rua. Informe detalhes que ajudem a equipe a localizar o ponto e adicione seu contato se quiser receber retorno.";
+    }
     if (text.includes("prioridade") || text.includes("denúncia") || text.includes("denuncia")) {
-        return "Uma ocorrência vira alta prioridade quando recebe 5 ou mais confirmações de moradores. Ela aparece primeiro e ganha acompanhamento mais intenso.";
+        const priorities = occurrences.filter((item) => item.denunciations >= 5).length;
+        return `Hoje existem ${priorities} ocorrências com alta prioridade. Casos passam a esse nível com 5 ou mais confirmações de moradores.`;
     }
     if (text.includes("água") || text.includes("agua") || text.includes("falta")) {
         return "Para falta ou alteração de água, registre o bairro, a rua e o período em que o problema começou. Se houver risco à saúde, use o telefone ou WhatsApp de atendimento urgente.";
@@ -280,7 +320,14 @@ function aiReply(message) {
     if (text.includes("contato") || text.includes("telefone") || text.includes("whatsapp") || text.includes("e-mail") || text.includes("email")) {
         return "Atendimento regional: telefone (38) 3224-2100, WhatsApp (38) 99999-0100 e e-mail atendimento@aguaviva.mg.gov.br.";
     }
-    return "Posso ajudar com cadastro, status da ocorrência, prioridades ou atendimento regional. Informe o município e descreva brevemente o problema.";
+    if (text.includes("quant") && (text.includes("aberta") || text.includes("caso"))) {
+        const count = occurrences.filter((item) => item.status === "aberta").length;
+        return `Existem ${count} ocorrências abertas no painel. Você pode filtrar por município para ver casos próximos a você.`;
+    }
+    if (text.includes("bom dia") || text.includes("boa tarde") || text.includes("oi") || text.includes("olá") || text.includes("ola") ) {
+        return "Olá! Posso ajudar com registro de problemas, prioridade, status dos casos, notícias ou canais de atendimento. O que você precisa resolver?";
+    }
+    return "Posso ajudar com cadastro, status da ocorrência, prioridades, notícias ou atendimento regional. Informe o município e descreva brevemente o problema.";
 }
 
 render();
@@ -424,6 +471,8 @@ document.getElementById("loginForm").addEventListener("submit", (event) => {
 });
 
 document.getElementById("aiLauncher").addEventListener("click", openAi);
+const heroReportButton = document.getElementById("heroReportButton");
+if (heroReportButton) heroReportButton.addEventListener("click", () => dialog.showModal());
 document.getElementById("closeAi").addEventListener("click", () => document.getElementById("aiPanel").classList.remove("open"));
 document.getElementById("aiForm").addEventListener("submit", (event) => {
     event.preventDefault();

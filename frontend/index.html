@@ -38,6 +38,10 @@
                     <svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"/><path d="M12 8v4l3 2"/></svg>
                     Histórico
                 </button>
+                <button class="nav-item" type="button" data-view="noticias">
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M16 13h1M8 17h8"/></svg>
+                    Notícias
+                </button>
                 <button class="nav-item" type="button" data-view="atendimento">
                     <svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M9 20v-6h6v6"/></svg>
                     Atendimento
@@ -58,7 +62,22 @@
         </aside>
 
         <section class="content">
-            <div class="page-heading">
+            <section class="region-hero">
+                <div class="hero-copy">
+                    <span class="hero-tag">Cobertura regional ativa</span>
+                    <h1>Informação que protege o Norte de Minas.</h1>
+                    <p>Monitore ocorrências, acompanhe respostas da equipe e ajude sua comunidade.</p>
+                    <button class="hero-action" id="heroReportButton" type="button">Registrar uma ocorrência</button>
+                </div>
+                <div class="hero-status">
+                    <span>Região monitorada</span>
+                    <strong>9 municípios</strong>
+                    <div class="hero-status-bar"><i></i></div>
+                    <small>Dados comunitários atualizados</small>
+                </div>
+            </section>
+
+            <div class="page-heading compact-heading">
                 <div>
                     <p class="eyebrow">Painel comunitário • Norte de Minas</p>
                     <h1>Ocorrências de saneamento básico</h1>
