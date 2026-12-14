@@ -195,8 +195,8 @@ const server = http.createServer(async (request, response) => {
         sendJson(response, 400, { error: "Informe nome, e-mail e uma senha com pelo menos 6 caracteres." });
         return;
       }
-      if (role === "admin" && body.adminCode !== "agua-admin-2026") {
-        sendJson(response, 403, { error: "Código administrativo inválido." });
+      if (role === "admin") {
+        sendJson(response, 403, { error: "O administrador não pode criar uma conta." });
         return;
       }
 
@@ -226,7 +226,7 @@ const server = http.createServer(async (request, response) => {
           const email = String(body.email || "").trim().toLowerCase();
           const password = String(body.password || "");
           const role = body.role === "admin" ? "admin" : "morador";
-          if (name.length >= 3 && email.includes("@") && password.length >= 6 && (role !== "admin" || body.adminCode === "agua-admin-2026")) {
+          if (name.length >= 3 && email.includes("@") && password.length >= 6 && role !== "admin") {
             database.exec(`CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
             const existing = database.prepare("SELECT id FROM accounts WHERE email = ?").get(email);
             if (existing) { sendJson(response, 409, { error: "Já existe uma conta com este e-mail." }); return; }
@@ -252,6 +252,15 @@ const server = http.createServer(async (request, response) => {
       };
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
+
+      if (role === "admin") {
+        if (email !== accounts.admin.email || password !== accounts.admin.password) {
+          sendJson(response, 401, { error: "Acesso administrativo inválido." });
+          return;
+        }
+        sendJson(response, 200, { token: "admin-fixed-agua-viva", role: "admin", name: accounts.admin.name, email: accounts.admin.email });
+        return;
+      }
 
       if (useSupabase) {
         const rows = await supabaseRequest(`accounts?select=id,name,email,role,password_hash&email=eq.${encodeURIComponent(email)}&role=eq.${role}&limit=1`);

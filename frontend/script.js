@@ -35,7 +35,14 @@ function saveOccurrences() {
 }
 
 async function loadFromApi() {
-    const response = await fetch(API_URL);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1500);
+    let response;
+    try {
+        response = await fetch(API_URL, { signal: controller.signal, cache: "no-store" });
+    } finally {
+        clearTimeout(timeout);
+    }
     if (!response.ok) throw new Error("Não foi possível consultar o banco.");
     occurrences = await response.json();
     saveOccurrences();
@@ -336,21 +343,30 @@ document.getElementById("closeLogin").addEventListener("click", () => {
 });
 document.querySelectorAll(".account-mode-button").forEach((button) => {
     button.addEventListener("click", () => {
+        if (selectedRole === "admin") return;
         accountMode = button.dataset.mode;
         document.querySelectorAll(".account-mode-button").forEach((item) => item.classList.toggle("active", item === button));
         document.querySelectorAll(".register-only").forEach((field) => field.hidden = accountMode !== "register");
         document.querySelector(".login-submit").textContent = accountMode === "register" ? "Criar conta" : "Entrar";
         document.getElementById("registerName").required = accountMode === "register";
         document.getElementById("registerPasswordConfirm").required = accountMode === "register";
-        updateAdminCodeVisibility();
     });
 });
 
-function updateAdminCodeVisibility() {
-    const field = document.querySelector(".admin-code");
-    if (field) {
-        field.hidden = !(accountMode === "register" && selectedRole === "admin");
-        document.getElementById("registerAdminCode").required = accountMode === "register" && selectedRole === "admin";
+function updateAccountModeForRole() {
+    const modeContainer = document.querySelector(".account-mode");
+    const registerFields = document.querySelectorAll(".register-only");
+
+    if (selectedRole === "admin") {
+        accountMode = "login";
+        modeContainer.hidden = true;
+        registerFields.forEach((field) => field.hidden = true);
+        document.getElementById("registerName").required = false;
+        document.getElementById("registerPasswordConfirm").required = false;
+        document.querySelector(".login-submit").textContent = "Entrar";
+        document.querySelectorAll(".account-mode-button").forEach((item) => item.classList.toggle("active", item.dataset.mode === "login"));
+    } else {
+        modeContainer.hidden = false;
     }
 }
 
@@ -358,40 +374,50 @@ document.querySelectorAll(".login-type").forEach((button) => {
     button.addEventListener("click", () => {
         selectedRole = button.dataset.role;
         document.querySelectorAll(".login-type").forEach((item) => item.classList.toggle("active", item === button));
-        updateAdminCodeVisibility();
+        updateAccountModeForRole();
+        document.getElementById("loginEmail").value = "";
+        document.getElementById("loginPassword").value = "";
     });
 });
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
+document.getElementById("loginForm").addEventListener("submit", (event) => {
     event.preventDefault();
-    const email = document.getElementById("loginEmail").value;
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
     const password = document.getElementById("loginPassword").value;
     try {
         if (accountMode === "register") {
+            if (selectedRole === "admin") throw new Error("O administrador não pode criar uma conta.");
             const name = document.getElementById("registerName").value.trim();
             const confirmation = document.getElementById("registerPasswordConfirm").value;
-            const adminCode = document.getElementById("registerAdminCode").value;
+            if (name.length < 3) throw new Error("Informe seu nome completo.");
             if (password !== confirmation) throw new Error("As duas senhas não conferem.");
-            const response = await fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: selectedRole, name, email, password, adminCode }) });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error);
-            session = result;
-            sessionStorage.setItem("aguaVivaSession", JSON.stringify(session));
-            syncAccount();
-            loginDialog.close();
-            render();
-            showToast("Conta criada com sucesso.");
-            return;
+            const accounts = JSON.parse(localStorage.getItem("aguaVivaAccounts") || "[]");
+            if (accounts.some((account) => account.email === email)) throw new Error("Já existe uma conta com este e-mail.");
+            const localAccount = { token: `local-morador-${Date.now()}`, role: "morador", name, email, password };
+            accounts.push(localAccount);
+            localStorage.setItem("aguaVivaAccounts", JSON.stringify(accounts));
+            session = { token: localAccount.token, role: "morador", name, email };
+        } else {
+            if (selectedRole === "admin") {
+                if (email !== "admin@aguaviva.com" || password !== "admin123") {
+                    throw new Error("Acesso administrativo inválido.");
+                }
+                session = { token: "admin-fixed-agua-viva", role: "admin", name: "Administrador Regional", email };
+            } else {
+                if (email === "morador@aguaviva.com" && password === "morador123") {
+                    session = { token: "demo-morador-agua-viva", role: "morador", name: "Morador", email };
+                } else {
+                    const accounts = JSON.parse(localStorage.getItem("aguaVivaAccounts") || "[]");
+                    const account = accounts.find((item) => item.email === email && item.password === password);
+                    if (!account) throw new Error("E-mail ou senha incorretos.");
+                    session = { token: account.token, role: "morador", name: account.name, email: account.email };
+                }
+            }
         }
-
-        const response = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: selectedRole, email, password }) });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
-        session = result;
         sessionStorage.setItem("aguaVivaSession", JSON.stringify(session));
         syncAccount();
         loginDialog.close();
         render();
-        showToast(`Bem-vindo, ${result.name}.`);
+        showToast(accountMode === "register" ? "Conta criada com sucesso." : `Bem-vindo, ${session.name}.`);
     } catch (error) {
         showToast(error.message || "Não foi possível entrar.");
     }
